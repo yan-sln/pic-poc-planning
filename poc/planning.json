@@ -1,0 +1,128 @@
+{
+  "meta": {
+    "description": "Template planning des permanences",
+    "slots": [
+      "18:30-19:00",
+      "19:00-19:30",
+      "19:30-20:00",
+      "20:00-20:30",
+      "20:30-21:00",
+      "21:00-21:30",
+      "21:30-22:00",
+      "22:00-22:30",
+      "22:30-23:00"
+    ]
+  },
+  "tasks": [
+    "Sécu Pente",
+    "Sécu Escalier",
+    "Sécu Trottoir",
+    "Caisse",
+    "Bar",
+    "Ménage"
+  ],
+  "templates": {
+    "standard": {
+      "18:30-19:00": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 1,
+        "Bar": 3
+      },
+      "19:00-19:30": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 1,
+        "Bar": 3
+      },
+      "19:30-20:00": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 1,
+        "Bar": 3
+      },
+      "20:00-20:30": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 1,
+        "Bar": 3
+      },
+      "20:30-21:00": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 1,
+        "Bar": 4
+      },
+      "21:00-21:30": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 2,
+        "Bar": 4
+      },
+      "21:30-22:00": {
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2,
+        "Caisse": 2,
+        "Bar": 4
+      },
+      "22:00-22:30": {
+        "Sécu Trottoir": 3,
+        "Ménage": "rest"
+      },
+      "22:30-23:00": {
+        "Ménage": "all"
+      }
+    },
+    "jeudi": {
+      "18:30-19:00": {
+        "Bar": 4,
+        "Caisse": 1,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "19:00-19:30": {
+        "Bar": 4,
+        "Caisse": 1,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "19:30-20:00": {
+        "Bar": 5,
+        "Caisse": 2,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "20:00-20:30": {
+        "Bar": 5,
+        "Caisse": 2,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "20:30-21:00": {
+        "Bar": 6,
+        "Caisse": 2,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "21:00-21:30": {
+        "Bar": 6,
+        "Caisse": 2,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "21:30-22:00": {
+        "Bar": 6,
+        "Caisse": 2,
+        "Sécu Pente": 2,
+        "Sécu Escalier": 2
+      },
+      "22:00-22:30": {
+        "Sécu Trottoir": 5,
+        "Ménage": "rest"
+      },
+      "22:30-23:00": {
+        "Ménage": "all"
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "participants": [
+    {
+      "nom": "Alice Martin",
+      "heure_debut": "18:30",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Benoît Durand",
+      "heure_debut": "18:30",
+      "heure_fin": "22:30"
+    },
+    {
+      "nom": "Chloé Bernard",
+      "heure_debut": "19:00",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "David Petit",
+      "heure_debut": "18:30",
+      "heure_fin": "21:30"
+    },
+    {
+      "nom": "Emma Robert",
+      "heure_debut": "18:30",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "François Richard",
+      "heure_debut": "19:30",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Gabrielle Moreau",
+      "heure_debut": "18:30",
+      "heure_fin": "22:00"
+    },
+    {
+      "nom": "Hugo Simon",
+      "heure_debut": "18:30",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Inès Laurent",
+      "heure_debut": "19:00",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Julien Michel",
+      "heure_debut": "18:30",
+      "heure_fin": "22:30"
+    },
+    {
+      "nom": "Karine Lefèvre",
+      "heure_debut": "18:30",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Louis Garcia",
+      "heure_debut": "20:00",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Manon Roux",
+      "heure_debut": "18:30",
+      "heure_fin": "21:00"
+    },
+    {
+      "nom": "Nicolas Fournier",
+      "heure_debut": "19:30",
+      "heure_fin": "23:00"
+    },
+    {
+      "nom": "Océane Girard",
+      "heure_debut": "18:30",
+      "heure_fin": "22:30"
+    },
+    {
+      "nom": "Paul Fontaine",
+      "heure_debut": "18:30",
+      "heure_fin": "23:00"
+    }
+  ]
+}
