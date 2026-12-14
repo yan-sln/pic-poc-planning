@@ -9,7 +9,6 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "ortools>=9.15.6755",
-    "pysat>=3.2.2",
 ]
 
 [project.scripts]
