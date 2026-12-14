@@ -148,8 +148,8 @@ class PlanningGeneratorService
         if ($configured !== false && $configured !== '') {
             $script = $configured;
         } else {
-            // À adapter au chemin réel du projet.
-            $script = dirname(__DIR__, 2) . '/planning_sat.py';
+            // Le script Python est dans le même dossier que cet adaptateur PHP.
+            $script = __DIR__ . '/planning_sat.py';
         }
 
         if (!is_file($script) || !is_readable($script)) {

@@ -1,2 +1,5 @@
-def main() -> None:
-    print("Hello from pic-poc-planning!")
+"""Package du moteur de planning."""
+
+from .planning_sat import PlanningSAT
+
+__all__ = ["PlanningSAT"]

@@ -5,11 +5,11 @@ import argparse
 import json
 from pathlib import Path
 
-from integration import PlanningSAT
+from pic_poc_planning import PlanningSAT
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = BASE_DIR.parent
-INTEGRATION_DIR = PROJECT_DIR / "integration"
+INTEGRATION_DIR = PROJECT_DIR / "src/pic_poc_planning"
 
 PLANNING_FILE = INTEGRATION_DIR / "planning.json"
 PARTICIPANTS_FILE = BASE_DIR / "participants.json"

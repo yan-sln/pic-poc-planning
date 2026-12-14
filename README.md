@@ -14,8 +14,8 @@ uv run pre-commit run --all-files
 ```
 
 ```bash
-uv run --with python-sat python -m poc.planning_test
-uv run --with python-sat python -m poc.planning_test --template jeudi
+uv run --with python-sat python -m test.planning_test
+uv run --with python-sat python -m test.planning_test --template jeudi
 ```
 
 ### Installation sur Debian server :
@@ -28,14 +28,14 @@ sudo apt install -y python3 python3-venv python3-pip
 moteur Python dans un répertoire applicatif dédié, par exemple :
 
 ```bash
-sudo mkdir -p /opt/planning-sat
-sudo chown -R "$USER":"$USER" /opt/planning-sat
+sudo mkdir -p /planning-sat
+sudo chown -R "$USER":"$USER" /planning-sat
 ```
 
 Puis :
 
 ```bash
-cd /opt/planning-sat
+cd /planning-sat
 python3 -m venv .venv
 ```
 
@@ -51,13 +51,9 @@ On devrait alors avoir :
 which python
 ```
 
-qui retourne quelque chose comme :
+qui retourne quelque chose comme `/planning-sat/.venv/bin/python`
 
-```bash
-/opt/planning-sat/.venv/bin/python
-```
-
-### Installer les dépendances
+#### Installer les dépendances
 
 Dans le venv :
 
@@ -72,12 +68,12 @@ Puis test :
 python -c "from pysat.solvers import Glucose4; print('PySAT OK')"
 ```
 
-### Tester le moteur
+#### Tester le moteur
 
 Une fois `planning_sat.py` installé :
 
 ```bash
-cd /opt/planning-sat
+cd /planning-sat
 
 ./.venv/bin/python planning_sat.py < requete.json
 ```
@@ -85,6 +81,6 @@ cd /opt/planning-sat
 Cela permet ensuite de configurer notre adaptateur PHP avec :
 
 ```PHP
-PLANNING_PYTHON=/opt/planning-sat/.venv/bin/python
-PLANNING_SOLVER=/opt/planning-sat/planning_sat.py
+PLANNING_PYTHON=/planning-sat/.venv/bin/python
+PLANNING_SOLVER=/planning-sat/planning_sat.py
 ```
