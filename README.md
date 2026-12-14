@@ -1,3 +1,22 @@
+### Local
+```bash
+uv venv
+source .venv/bin/activate
+
+uv run ruff check .
+uv run ruff format --check .
+```
+
+```bash
+uv pip install pre-commit
+uv run pre-commit run --all-files
+```
+
+```bash
+uv run --with python-sat python -m poc.planning_test
+uv run --with python-sat python -m poc.planning_test --template jeudi
+```
+
 ### Installation sur Debian server :
 
 ```bash

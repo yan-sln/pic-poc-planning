@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Prototype SAT du planning des permanences.
-"""
+"""Prototype SAT du planning des permanences."""
 
-import argparse
 import json
 from datetime import datetime
 from pathlib import Path
@@ -16,7 +14,10 @@ PARTICIPANTS_FILE = BASE_DIR / "participants.json"
 
 
 def minutes(hhmm):
-    return datetime.strptime(hhmm, "%H:%M").hour * 60 + datetime.strptime(hhmm, "%H:%M").minute
+    return (
+        datetime.strptime(hhmm, "%H:%M").hour * 60
+        + datetime.strptime(hhmm, "%H:%M").minute
+    )
 
 
 def slot_bounds(slot):
@@ -37,7 +38,10 @@ class PlanningSAT:
         self.planning = planning
         self.participants = participants
         self.template_name = template_name
-        self.template = {slot: dict(reqs) for slot, reqs in planning["templates"][template_name].items()}
+        self.template = {
+            slot: dict(reqs)
+            for slot, reqs in planning["templates"][template_name].items()
+        }
         self.modifications = modifications or []
         self.apply_modifications()
         self.slots = planning["meta"]["slots"]
@@ -160,7 +164,53 @@ class PlanningSAT:
                 self.next_var = max(self.next_var, enc.nv + 1)
 
     def add_security_continuity(self):
-        """21:30 sécurité => même sécurité à 22:00."""
+        """
+        Interdit deux créneaux de sécurité consécutifs,
+        quel que soit le type de sécurité.
+
+        Exception :
+        une sécurité commencée à 21h30 doit continuer
+        à 22h00 avec le même type de sécurité.
+        """
+
+        security_tasks = (
+            "Sécu Pente",
+            "Sécu Escalier",
+            "Sécu Trottoir",
+        )
+
+        # Vérification de tous les créneaux consécutifs.
+        for i in range(len(self.slots) - 1):
+            before = self.slots[i]
+            after = self.slots[i + 1]
+
+            # Exception métier : 21h30 -> 22h00.
+            exception = before == "21:30-22:00" and after == "22:00-22:30"
+
+            for p in self.participants:
+                person = p["nom"]
+
+                for task_before in security_tasks:
+                    a = self.x(person, before, task_before)
+
+                    if a is None:
+                        continue
+
+                    for task_after in security_tasks:
+                        b = self.x(person, after, task_after)
+
+                        if b is None:
+                            continue
+
+                        # Exception : même sécurité autorisée.
+                        if exception and task_before == task_after:
+                            continue
+
+                        # Interdit deux sécurités consécutives.
+                        self.solver.add_clause([-a, -b])
+
+        # Obligation de continuité à 21h30 :
+        # même type de sécurité à 22h00.
         before = "21:30-22:00"
         after = "22:00-22:30"
 
@@ -169,10 +219,11 @@ class PlanningSAT:
                 a = self.x(p["nom"], before, task)
                 b = self.x(p["nom"], after, task)
 
-                if a is not None and b is not None:
-                    self.solver.add_clause([-a, b])
-                elif a is not None:
-                    self.solver.add_clause([-a])
+                if a is not None:
+                    if b is not None:
+                        self.solver.add_clause([-a, b])
+                    else:
+                        self.solver.add_clause([-a])
 
     def add_menage_rules(self):
         """Encode Ménage=rest et Ménage=all."""
@@ -196,8 +247,7 @@ class PlanningSAT:
                     other = [
                         self.x(person, slot, task)
                         for task in self.tasks
-                        if task != "Ménage"
-                        and self.x(person, slot, task) is not None
+                        if task != "Ménage" and self.x(person, slot, task) is not None
                     ]
                     self.solver.add_clause(other + [menage])
 
@@ -258,7 +308,9 @@ def main():
             if "heure_fin" not in p and "fin" in p:
                 p["heure_fin"] = p["fin"]
             if "nom" not in p or "heure_debut" not in p or "heure_fin" not in p:
-                raise ValueError("Chaque participant doit contenir nom, debut/heure_debut et fin/heure_fin.")
+                raise ValueError(
+                    "Chaque participant doit contenir nom, debut/heure_debut et fin/heure_fin."
+                )
             normalized.append(p)
 
         with PLANNING_FILE.open(encoding="utf-8") as f:
@@ -270,32 +322,35 @@ def main():
         model = PlanningSAT(planning, normalized, jour, modifications)
 
         if not model.solve():
-            print(json.dumps({
-                "ok": False,
-                "error": "UNSAT",
-                "message": "Aucune affectation ne satisfait les contraintes demandées."
-            }, ensure_ascii=False))
+            print(
+                json.dumps(
+                    {
+                        "ok": False,
+                        "error": "UNSAT",
+                        "message": "Aucune affectation ne satisfait les contraintes demandées.",
+                    },
+                    ensure_ascii=False,
+                )
+            )
             return 2
 
-        print(json.dumps({
-            "ok": True,
-            "planning": model.decode()
-        }, ensure_ascii=False))
+        print(json.dumps({"ok": True, "planning": model.decode()}, ensure_ascii=False))
         return 0
 
     except json.JSONDecodeError as exc:
-        print(json.dumps({
-            "ok": False,
-            "error": "INVALID_JSON",
-            "message": str(exc)
-        }, ensure_ascii=False))
+        print(
+            json.dumps(
+                {"ok": False, "error": "INVALID_JSON", "message": str(exc)},
+                ensure_ascii=False,
+            )
+        )
         return 3
     except Exception as exc:
-        print(json.dumps({
-            "ok": False,
-            "error": "ERROR",
-            "message": str(exc)
-        }, ensure_ascii=False))
+        print(
+            json.dumps(
+                {"ok": False, "error": "ERROR", "message": str(exc)}, ensure_ascii=False
+            )
+        )
         return 1
 
 

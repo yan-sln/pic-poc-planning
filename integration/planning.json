@@ -22,7 +22,7 @@
     "Ménage"
   ],
   "templates": {
-    "lundi": {
+    "standard": {
       "18:30-19:00": {
         "Sécu Pente": 2,
         "Sécu Escalier": 2,
@@ -67,108 +67,6 @@
       },
       "22:00-22:30": {
         "Sécu Trottoir": 3,
-        "Ménage": "rest"
-      },
-      "22:30-23:00": {
-        "Ménage": "all"
-      }
-    },
-    "mardi": {
-      "18:30-19:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "19:00-19:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "19:30-20:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "20:00-20:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "20:30-21:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 4
-      },
-      "21:00-21:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 4
-      },
-      "21:30-22:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 4
-      },
-      "22:00-22:30": {
-        "Sécu Trottoir": 3,
-        "Ménage": "rest"
-      },
-      "22:30-23:00": {
-        "Ménage": "all"
-      }
-    },
-    "mercredi": {
-      "18:30-19:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "19:00-19:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "19:30-20:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 4
-      },
-      "20:00-20:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 4
-      },
-      "20:30-21:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 5
-      },
-      "21:00-21:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 5
-      },
-      "21:30-22:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 4
-      },
-      "22:00-22:30": {
-        "Sécu Trottoir": 4,
         "Ménage": "rest"
       },
       "22:30-23:00": {
@@ -220,57 +118,6 @@
       },
       "22:00-22:30": {
         "Sécu Trottoir": 5,
-        "Ménage": "rest"
-      },
-      "22:30-23:00": {
-        "Ménage": "all"
-      }
-    },
-    "vendredi": {
-      "18:30-19:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "19:00-19:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 3
-      },
-      "19:30-20:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 4
-      },
-      "20:00-20:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 1,
-        "Bar": 4
-      },
-      "20:30-21:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 5
-      },
-      "21:00-21:30": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 5
-      },
-      "21:30-22:00": {
-        "Sécu Pente": 2,
-        "Sécu Escalier": 2,
-        "Caisse": 2,
-        "Bar": 4
-      },
-      "22:00-22:30": {
-        "Sécu Trottoir": 4,
         "Ménage": "rest"
       },
       "22:30-23:00": {
