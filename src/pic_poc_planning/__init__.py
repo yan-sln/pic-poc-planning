@@ -1,5 +1,5 @@
 """Package du moteur de planning."""
 
-from .planning_sat import PlanningSAT
+from .planning_sat import PlanningCPSAT
 
-__all__ = ["PlanningSAT"]
+__all__ = ["PlanningCPSAT"]
