@@ -1,27 +1,26 @@
 #!/usr/bin/env python3
-"""Prototype SAT du planning des permanences."""
+"""Prototype CP-SAT du planning des permanences."""
 
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 
-from pysat.card import CardEnc, EncType
-from pysat.solvers import Solver
+from ortools.sat.python import cp_model
+
 
 BASE_DIR = Path(__file__).resolve().parent
 PLANNING_FILE = BASE_DIR / "planning.json"
-PARTICIPANTS_FILE = BASE_DIR / "participants.json"
 
 
 def minutes(hhmm):
-    return (
-        datetime.strptime(hhmm, "%H:%M").hour * 60
-        + datetime.strptime(hhmm, "%H:%M").minute
-    )
+    """Convertit HH:MM en minutes depuis minuit."""
+    parsed = datetime.strptime(hhmm, "%H:%M")
+    return parsed.hour * 60 + parsed.minute
 
 
 def slot_bounds(slot):
-    start, end = slot.split("-")
+    start, end = slot.split("-", 1)
     return minutes(start), minutes(end)
 
 
@@ -33,8 +32,21 @@ def available(participant, slot):
     return p_start <= h_start and p_end >= h_end
 
 
-class PlanningSAT:
-    def __init__(self, planning, participants, template_name, modifications=None):
+class PlanningCPSAT:
+    """Modèle de planning avec contraintes dures et objectifs d'équilibrage."""
+
+    SECURITY_TASKS = ("Sécu Pente", "Sécu Escalier", "Sécu Trottoir")
+    CONTINUITY_TASKS = ("Sécu Pente", "Sécu Escalier")
+
+    def __init__(
+        self,
+        planning,
+        participants,
+        template_name,
+        modifications=None,
+        time_limit_seconds=30,
+        num_workers=8,
+    ):
         self.planning = planning
         self.participants = participants
         self.template_name = template_name
@@ -44,26 +56,24 @@ class PlanningSAT:
         }
         self.modifications = modifications or []
         self.apply_modifications()
+
         self.slots = planning["meta"]["slots"]
         self.tasks = planning["tasks"]
 
-        self.solver = Solver(name="glucose4")
-        self.var = {}
-        self.info = {}
-        self.next_var = 1
+        self.model = cp_model.CpModel()
+        self.solver = cp_model.CpSolver()
+        self.solver.parameters.max_time_in_seconds = float(time_limit_seconds)
+        self.solver.parameters.num_search_workers = int(num_workers)
+
+        self.var = {}  # (person_name, slot, task) -> BoolVar
+        self.loads = {}
+        self.task_loads = {}
+        self.load_spread = None
+        self.diversity_objective = None
+        self.status = None
 
         self.create_variables()
-        self.add_constraints()
-
-    def new_var(self, person, slot, task):
-        key = (person, slot, task)
-        self.var[key] = self.next_var
-        self.info[self.next_var] = key
-        self.next_var += 1
-        return self.var[key]
-
-    def x(self, person, slot, task):
-        return self.var.get((person, slot, task))
+        self.add_hard_constraints()
 
     def apply_modifications(self):
         """Reproduit les modifications d'effectifs de l'ancien service PHP."""
@@ -96,17 +106,22 @@ class PlanningSAT:
         return allowed
 
     def create_variables(self):
-        # Une variable n'existe que si la personne est disponible pendant
-        # l'intégralité du créneau et si la tâche est autorisée.
-        for p in self.participants:
+        """Crée une variable booléenne uniquement pour les affectations possibles."""
+        for participant in self.participants:
+            person = participant["nom"]
             for slot in self.slots:
-                if not available(p, slot):
+                if not available(participant, slot):
                     continue
                 for task in self.allowed_tasks(slot):
                     if task in self.tasks:
-                        self.new_var(p["nom"], slot, task)
+                        self.var[(person, slot, task)] = self.model.NewBoolVar(
+                            f"x_{person}_{slot}_{task}"
+                        )
 
-    def add_constraints(self):
+    def x(self, person, slot, task):
+        return self.var.get((person, slot, task))
+
+    def add_hard_constraints(self):
         self.add_one_task_per_slot()
         self.add_staffing()
         self.add_security_continuity()
@@ -114,116 +129,88 @@ class PlanningSAT:
 
     def add_one_task_per_slot(self):
         """Chaque participant fait au plus une tâche par créneau."""
-        for p in self.participants:
+        for participant in self.participants:
+            person = participant["nom"]
             for slot in self.slots:
                 lits = [
-                    self.x(p["nom"], slot, task)
+                    self.x(person, slot, task)
                     for task in self.tasks
-                    if self.x(p["nom"], slot, task) is not None
+                    if self.x(person, slot, task) is not None
                 ]
-                if len(lits) > 1:
-                    enc = CardEnc.atmost(
-                        lits=lits,
-                        bound=1,
-                        top_id=self.next_var - 1,
-                        encoding=EncType.seqcounter,
-                    )
-                    self.solver.append_formula(enc.clauses)
-                    self.next_var = max(self.next_var, enc.nv + 1)
+                if lits:
+                    self.model.Add(sum(lits) <= 1)
 
     def add_staffing(self):
         """
-        Pour chaque tâche explicitement présente dans le template :
-            somme_p X[p,h,t] == besoin
-
-        Une tâche absente est interdite par create_variables(), sauf la
-        continuité sécurité explicitement autorisée à 22:00.
+        Pour chaque tâche entière explicitement présente dans le template :
+        somme_p X[p,h,t] == besoin.
         """
         for slot, requirements in self.template.items():
             for task, requirement in requirements.items():
-                if not isinstance(requirement, int):
+                if not isinstance(requirement, int) or isinstance(requirement, bool):
                     continue
+                if requirement < 0:
+                    raise ValueError(
+                        f"Effectif négatif pour {task} sur {slot}: {requirement}"
+                    )
 
                 lits = [
-                    self.x(p["nom"], slot, task)
-                    for p in self.participants
-                    if self.x(p["nom"], slot, task) is not None
+                    self.x(participant["nom"], slot, task)
+                    for participant in self.participants
+                    if self.x(participant["nom"], slot, task) is not None
                 ]
 
-                if len(lits) < requirement:
-                    self.solver.add_clause([])
-                    continue
-
-                enc = CardEnc.equals(
-                    lits=lits,
-                    bound=requirement,
-                    top_id=self.next_var - 1,
-                    encoding=EncType.totalizer,
-                )
-                self.solver.append_formula(enc.clauses)
-                self.next_var = max(self.next_var, enc.nv + 1)
+                # CP-SAT accepte aussi sum([]) == 0 ; un besoin positif
+                # sans variable rend le modèle infeasible.
+                self.model.Add(sum(lits) == requirement)
 
     def add_security_continuity(self):
         """
-        Interdit deux créneaux de sécurité consécutifs,
-        quel que soit le type de sécurité.
-
-        Exception :
-        une sécurité commencée à 21h30 doit continuer
-        à 22h00 avec le même type de sécurité.
+        Interdit deux créneaux de sécurité consécutifs, quel que soit le type.
+        Exception 21:30 -> 22:00 : le même type Sécu Pente/Escalier peut continuer,
+        et une sécurité commencée sur ces tâches doit continuer à l'identique.
         """
-
-        security_tasks = (
-            "Sécu Pente",
-            "Sécu Escalier",
-            "Sécu Trottoir",
-        )
-
-        # Vérification de tous les créneaux consécutifs.
         for i in range(len(self.slots) - 1):
             before = self.slots[i]
             after = self.slots[i + 1]
-
-            # Exception métier : 21h30 -> 22h00.
             exception = before == "21:30-22:00" and after == "22:00-22:30"
 
-            for p in self.participants:
-                person = p["nom"]
-
-                for task_before in security_tasks:
+            for participant in self.participants:
+                person = participant["nom"]
+                for task_before in self.SECURITY_TASKS:
                     a = self.x(person, before, task_before)
-
                     if a is None:
                         continue
-
-                    for task_after in security_tasks:
+                    for task_after in self.SECURITY_TASKS:
                         b = self.x(person, after, task_after)
-
                         if b is None:
                             continue
-
-                        # Exception : même sécurité autorisée.
                         if exception and task_before == task_after:
                             continue
+                        self.model.Add(a + b <= 1)
 
-                        # Interdit deux sécurités consécutives.
-                        self.solver.add_clause([-a, -b])
+        # Continuité stricte 21:30 -> 22:00 :
+        # les personnes affectées à Pente/Escalier continuent,
+        # et aucune nouvelle personne ne peut démarrer ces tâches à 22:00.
 
-        # Obligation de continuité à 21h30 :
-        # même type de sécurité à 22h00.
         before = "21:30-22:00"
         after = "22:00-22:30"
 
-        for p in self.participants:
-            for task in ("Sécu Pente", "Sécu Escalier"):
-                a = self.x(p["nom"], before, task)
-                b = self.x(p["nom"], after, task)
+        for participant in self.participants:
+            person = participant["nom"]
 
-                if a is not None:
-                    if b is not None:
-                        self.solver.add_clause([-a, b])
-                    else:
-                        self.solver.add_clause([-a])
+            for task in self.CONTINUITY_TASKS:
+                a = self.x(person, before, task)
+                b = self.x(person, after, task)
+
+                if a is not None and b is not None:
+                    self.model.Add(a == b)
+
+                elif a is not None:
+                    self.model.Add(a == 0)
+
+                elif b is not None:
+                    self.model.Add(b == 0)
 
     def add_menage_rules(self):
         """Encode Ménage=rest et Ménage=all."""
@@ -232,16 +219,15 @@ class PlanningSAT:
             if mode not in ("rest", "all"):
                 continue
 
-            for p in self.participants:
-                person = p["nom"]
+            for participant in self.participants:
+                person = participant["nom"]
                 menage = self.x(person, slot, "Ménage")
                 if menage is None:
                     continue
 
                 if mode == "all":
                     # Toute personne disponible doit être au ménage.
-                    self.solver.add_clause([menage])
-
+                    self.model.Add(menage == 1)
                 else:  # rest
                     # Disponible => (une autre tâche OU ménage).
                     other = [
@@ -249,43 +235,173 @@ class PlanningSAT:
                         for task in self.tasks
                         if task != "Ménage" and self.x(person, slot, task) is not None
                     ]
-                    self.solver.add_clause(other + [menage])
+                    self.model.Add(sum(other) + menage >= 1)
+
+    def add_load_balancing_objective(self):
+        """Minimise l'écart de charge totale entre les participants."""
+        if not self.participants:
+            self.load_spread = self.model.NewIntVar(0, 0, "load_spread")
+            return self.load_spread
+
+        upper_bound = len(self.slots)
+        loads = []
+        for participant in self.participants:
+            person = participant["nom"]
+            load = self.model.NewIntVar(0, upper_bound, f"load_{person}")
+            assigned = [
+                self.x(person, slot, task)
+                for slot in self.slots
+                for task in self.tasks
+                if self.x(person, slot, task) is not None
+            ]
+            self.model.Add(load == sum(assigned))
+            self.loads[person] = load
+            loads.append(load)
+
+        max_load = self.model.NewIntVar(0, upper_bound, "max_load")
+        min_load = self.model.NewIntVar(0, upper_bound, "min_load")
+        self.model.AddMaxEquality(max_load, loads)
+        self.model.AddMinEquality(min_load, loads)
+
+        self.load_spread = self.model.NewIntVar(0, upper_bound, "load_spread")
+        self.model.Add(self.load_spread == max_load - min_load)
+        return self.load_spread
+
+    def add_task_diversity_objective(self):
+        """
+        Minimise, tâche par tâche, l'écart entre les charges des personnes
+        éligibles à cette tâche au moins sur un créneau.
+        """
+        spreads = []
+        upper_bound = len(self.slots)
+
+        for task in self.tasks:
+            eligible_people = [
+                participant["nom"]
+                for participant in self.participants
+                if any(
+                    self.x(participant["nom"], slot, task) is not None
+                    for slot in self.slots
+                )
+            ]
+            if len(eligible_people) < 2:
+                continue
+
+            task_loads = []
+            for person in eligible_people:
+                count = self.model.NewIntVar(
+                    0, upper_bound, f"task_load_{person}_{task}"
+                )
+                assigned = [
+                    self.x(person, slot, task)
+                    for slot in self.slots
+                    if self.x(person, slot, task) is not None
+                ]
+                self.model.Add(count == sum(assigned))
+                self.task_loads[(person, task)] = count
+                task_loads.append(count)
+
+            max_task_load = self.model.NewIntVar(
+                0, upper_bound, f"max_task_load_{task}"
+            )
+            min_task_load = self.model.NewIntVar(
+                0, upper_bound, f"min_task_load_{task}"
+            )
+            self.model.AddMaxEquality(max_task_load, task_loads)
+            self.model.AddMinEquality(min_task_load, task_loads)
+
+            spread = self.model.NewIntVar(0, upper_bound, f"task_spread_{task}")
+            self.model.Add(spread == max_task_load - min_task_load)
+            spreads.append(spread)
+
+        if spreads:
+            self.diversity_objective = sum(spreads)
+        else:
+            self.diversity_objective = 0
+        return self.diversity_objective
 
     def solve(self):
-        return self.solver.solve()
+        """
+        Optimisation en une passe :
+        priorité à l'équilibrage des charges,
+        puis à la diversité des tâches.
+        """
+        load_spread = self.add_load_balancing_objective()
+        diversity = self.add_task_diversity_objective()
+
+        # Borne supérieure de la diversité :
+        # au maximum len(tasks) écarts, chacun <= len(slots).
+        max_diversity = len(self.tasks) * len(self.slots)
+
+        # La charge totale est prioritaire sur la diversité.
+        weight = max_diversity + 1
+
+        self.model.Minimize(load_spread * weight + diversity)
+
+        self.status = self.solver.Solve(self.model)
+        return self.status
 
     def decode(self):
-        positive = {v for v in self.solver.get_model() if v > 0}
+        """Décode la solution déjà calculée."""
+
+        if self.status not in (
+            cp_model.OPTIMAL,
+            cp_model.FEASIBLE,
+        ):
+            raise RuntimeError("Aucune solution CP-SAT à décoder.")
+
         assigned = {
             (slot, person): task
-            for v, (person, slot, task) in self.info.items()
-            if v in positive
+            for (person, slot, task), variable in self.var.items()
+            if self.solver.Value(variable) == 1
         }
 
         result = {slot: [] for slot in self.slots}
 
         for slot in self.slots:
-            for p in self.participants:
-                person = p["nom"]
-                if not available(p, slot):
+            for participant in self.participants:
+                person = participant["nom"]
+
+                if not available(participant, slot):
                     continue
 
                 task = assigned.get((slot, person))
 
-                if task is None:
-                    result[slot].append(("Pause", person))
-                else:
-                    result[slot].append((task, person))
+                result[slot].append((task if task is not None else "Pause", person))
 
-            result[slot].sort(key=lambda x: (x[0] == "Pause", x[0], x[1]))
+            result[slot].sort(
+                key=lambda item: (
+                    item[0] == "Pause",
+                    item[0],
+                    item[1],
+                )
+            )
 
         return result
 
+    def metrics(self):
+        """Retourne des métriques d'équilibrage si une solution existe."""
+        if self.status not in (
+            cp_model.OPTIMAL,
+            cp_model.FEASIBLE,
+        ):
+            return {}
+        return {
+            "status": self.solver.status_name(self.status),
+            "objective_value": self.solver.ObjectiveValue(),
+            "best_bound": self.solver.BestObjectiveBound(),
+            "load_spread": (
+                self.solver.Value(self.load_spread)
+                if self.load_spread is not None
+                else None
+            ),
+        }
+
 
 def main():
-    """Protocole d'intégration PHP -> Python : JSON stdin, JSON stdout."""
+    """Protocole PHP -> Python : JSON stdin, JSON stdout."""
     try:
-        request = json.load(__import__("sys").stdin)
+        request = json.load(sys.stdin)
 
         jour = request.get("jour")
         participants = request.get("participants", [])
@@ -298,8 +414,7 @@ def main():
         if not isinstance(modifications, list):
             raise ValueError("Le champ 'modifications' doit être un tableau.")
 
-        # Le service PHP accepte historiquement debut/fin ; le moteur SAT
-        # travaille avec heure_debut/heure_fin.
+        # Le service PHP accepte historiquement debut/fin.
         normalized = []
         for participant in participants:
             p = dict(participant)
@@ -309,32 +424,50 @@ def main():
                 p["heure_fin"] = p["fin"]
             if "nom" not in p or "heure_debut" not in p or "heure_fin" not in p:
                 raise ValueError(
-                    "Chaque participant doit contenir nom, debut/heure_debut et fin/heure_fin."
+                    "Chaque participant doit contenir nom, debut/heure_debut "
+                    "et fin/heure_fin."
                 )
+            # Valide le format horaire dès l'entrée.
+            minutes(p["heure_debut"])
+            minutes(p["heure_fin"])
             normalized.append(p)
 
-        with PLANNING_FILE.open(encoding="utf-8") as f:
-            planning = json.load(f)
+        with PLANNING_FILE.open(encoding="utf-8") as file:
+            planning = json.load(file)
 
         if jour not in planning["templates"]:
             raise ValueError(f"Jour invalide : {jour}")
 
-        model = PlanningSAT(planning, normalized, jour, modifications)
+        model = PlanningCPSAT(planning, normalized, jour, modifications)
+        status = model.solve()
 
-        if not model.solve():
+        if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            status_name = model.solver.StatusName(status)
+            error = "INFEASIBLE" if status == cp_model.INFEASIBLE else status_name
             print(
                 json.dumps(
                     {
                         "ok": False,
-                        "error": "UNSAT",
+                        "error": error,
                         "message": "Aucune affectation ne satisfait les contraintes demandées.",
+                        "status": status_name,
                     },
                     ensure_ascii=False,
                 )
             )
             return 2
 
-        print(json.dumps({"ok": True, "planning": model.decode()}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "planning": model.decode(),
+                    "status": model.solver.StatusName(status),
+                    "metrics": model.metrics(),
+                },
+                ensure_ascii=False,
+            )
+        )
         return 0
 
     except json.JSONDecodeError as exc:
@@ -348,7 +481,8 @@ def main():
     except Exception as exc:
         print(
             json.dumps(
-                {"ok": False, "error": "ERROR", "message": str(exc)}, ensure_ascii=False
+                {"ok": False, "error": "ERROR", "message": str(exc)},
+                ensure_ascii=False,
             )
         )
         return 1
