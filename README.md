@@ -2,6 +2,7 @@
 ```bash
 uv venv
 source .venv/bin/activate
+uv add python-sat
 
 uv run ruff check .
 uv run ruff format --check .

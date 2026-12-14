@@ -1,0 +1,19 @@
+[project]
+name = "pic-poc-planning"
+version = "0.1.0"
+description = "Simple Pic planning generator"
+readme = "README.md"
+authors = [
+    { name = "yan-sln" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pysat>=3.2.2",
+]
+
+[project.scripts]
+pic-poc-planning = "pic_poc_planning:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"

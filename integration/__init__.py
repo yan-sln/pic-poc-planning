@@ -1,4 +1,3 @@
-
 """Package du moteur de planning."""
 
 from integration.planning_sat import PlanningSAT

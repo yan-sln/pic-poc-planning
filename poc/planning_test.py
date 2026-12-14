@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Lanceur de test du moteur de planning SAT."""
 
@@ -29,9 +28,7 @@ def print_result(model: PlanningSAT, template_name: str) -> None:
 
 def main() -> int:
     """Charge les données et exécute le moteur SAT."""
-    parser = argparse.ArgumentParser(
-        description="Test du moteur de planning SAT."
-    )
+    parser = argparse.ArgumentParser(description="Test du moteur de planning SAT.")
     parser.add_argument(
         "--template",
         choices=("standard", "jeudi"),
